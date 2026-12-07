@@ -1,0 +1,6 @@
+{
+  "name": "Kindred Guard",
+  "description": "Family parental control app with real-time device sync, screen time limits, downtime schedules, app usage monitoring, location safety zones, web filtering, and instant alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

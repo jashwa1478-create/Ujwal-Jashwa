@@ -1,0 +1,440 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedIntList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is int);
+    }
+
+    // --- Entity Validation Helpers ---
+
+    function isValidFamilyProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.parentPin is string && data.parentPin.size() >= 4 && data.parentPin.size() <= 6 &&
+             data.parentPin.matches('^[0-9]{4,6}$') &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChildDevice(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+             data.avatarColor is string && data.avatarColor.size() >= 1 && data.avatarColor.size() <= 20 &&
+             data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 80 &&
+             data.pairingCode is string && data.pairingCode.size() == 6 && data.pairingCode.matches('^[A-Z0-9]{6}$') &&
+             data.deviceLocked is bool &&
+             data.lockMessage is string && data.lockMessage.size() <= 160 &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 15 && data.dailyLimitMinutes <= 720 &&
+             data.usedMinutesToday is int && data.usedMinutesToday >= 0 && data.usedMinutesToday <= 1440 &&
+             data.bonusMinutesToday is int && data.bonusMinutesToday >= 0 && data.bonusMinutesToday <= 240 &&
+             data.batteryLevel is int && data.batteryLevel >= 0 && data.batteryLevel <= 100 &&
+             data.charging is bool &&
+             data.safeSearchEnabled is bool &&
+             isBoundedStringList(data.blockedCategories, 12) &&
+             isBoundedStringList(data.blockedDomains, 50) &&
+             isBoundedStringList(data.allowedDomains, 50) &&
+             isBoundedStringList(data.flaggedKeywords, 30) &&
+             (!('lastLatitude' in data) || data.lastLatitude == null || (data.lastLatitude is number && data.lastLatitude >= -90 && data.lastLatitude <= 90)) &&
+             (!('lastLongitude' in data) || data.lastLongitude == null || (data.lastLongitude is number && data.lastLongitude >= -180 && data.lastLongitude <= 180)) &&
+             (!('lastLocationLabel' in data) || data.lastLocationLabel == null || (data.lastLocationLabel is string && data.lastLocationLabel.size() <= 120)) &&
+             (!('lastAccuracyMeters' in data) || data.lastAccuracyMeters == null || (data.lastAccuracyMeters is number && data.lastAccuracyMeters >= 0 && data.lastAccuracyMeters <= 10000)) &&
+             (!('lastSeenAt' in data) || data.lastSeenAt == null || isValidTimestamp(data.lastSeenAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppRule(data) {
+      return data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80 &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 140 &&
+             data.category is string && data.category in ['SOCIAL', 'GAMES', 'VIDEO', 'EDUCATION', 'COMMUNICATION', 'BROWSER', 'OTHER'] &&
+             data.blocked is bool &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 720 &&
+             data.usedMinutesToday is int && data.usedMinutesToday >= 0 && data.usedMinutesToday <= 1440 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDowntimeSchedule(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.startHour is int && data.startHour >= 0 && data.startHour <= 23 &&
+             data.startMinute is int && data.startMinute >= 0 && data.startMinute <= 59 &&
+             data.endHour is int && data.endHour >= 0 && data.endHour <= 23 &&
+             data.endMinute is int && data.endMinute >= 0 && data.endMinute <= 59 &&
+             isBoundedIntList(data.daysMask, 7) &&
+             data.enabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGeofenceZone(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.radiusMeters is int && data.radiusMeters >= 50 && data.radiusMeters <= 5000 &&
+             data.enabled is bool &&
+             data.alertOnEnter is bool &&
+             data.alertOnExit is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLocationLog(data) {
+      return data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 10000 &&
+             data.label is string && data.label.size() <= 120 &&
+             data.zoneStatus is string && data.zoneStatus in ['INSIDE_SAFE_ZONE', 'OUTSIDE_SAFE_ZONE', 'CHECK_IN', 'SOS'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSafetyAlert(data) {
+      return isValidId(data.childId) &&
+             data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 50 &&
+             data.alertType is string && data.alertType in ['SOS', 'GEOFENCE', 'SCREEN_TIME', 'WEB_BLOCK', 'APP_BLOCK', 'TIME_REQUEST', 'CHECK_IN'] &&
+             data.severity is string && data.severity in ['HIGH', 'MEDIUM', 'INFO'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.detail is string && data.detail.size() <= 300 &&
+             data.resolved is bool &&
+             data.requestMinutes is int && data.requestMinutes >= 0 && data.requestMinutes <= 120 &&
+             data.requestStatus is string && data.requestStatus in ['NONE', 'PENDING', 'APPROVED', 'DENIED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLiveMonitorSession(data) {
+      return data.active is bool &&
+             data.videoEnabled is bool &&
+             data.audioEnabled is bool &&
+             data.cameraFacing is string && data.cameraFacing in ['BACK', 'FRONT'] &&
+             data.flashlightOn is bool &&
+             data.childStreaming is bool &&
+             data.streamStatus is string && data.streamStatus in ['IDLE', 'CONNECTING', 'LIVE', 'PERMISSION_REQUIRED', 'STOPPED_BY_CHILD'] &&
+             data.frameBase64 is string && data.frameBase64.size() <= 150000 &&
+             data.frameSeq is int && data.frameSeq >= 0 &&
+             data.audioBase64 is string && data.audioBase64.size() <= 80000 &&
+             data.audioSeq is int && data.audioSeq >= 0 &&
+             data.audioLevel is number && data.audioLevel >= 0 && data.audioLevel <= 1 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'parentPin', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'parentPin', 'createdAt', 'updatedAt']) &&
+                       isValidFamilyProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidFamilyProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'parentPin', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Managed Child Devices
+      match /children/{childId} {
+        allow get: if isOwner(userId) && isValidId(childId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(childId) &&
+                         incoming().keys().hasAll([
+                           'name', 'avatarColor', 'deviceModel', 'pairingCode',
+                           'deviceLocked', 'lockMessage', 'dailyLimitMinutes',
+                           'usedMinutesToday', 'bonusMinutesToday', 'batteryLevel',
+                           'charging', 'safeSearchEnabled', 'blockedCategories',
+                           'blockedDomains', 'allowedDomains', 'flaggedKeywords',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'name', 'avatarColor', 'deviceModel', 'pairingCode',
+                           'deviceLocked', 'lockMessage', 'dailyLimitMinutes',
+                           'usedMinutesToday', 'bonusMinutesToday', 'batteryLevel',
+                           'charging', 'safeSearchEnabled', 'blockedCategories',
+                           'blockedDomains', 'allowedDomains', 'flaggedKeywords',
+                           'lastLatitude', 'lastLongitude', 'lastLocationLabel',
+                           'lastAccuracyMeters', 'lastSeenAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidChildDevice(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(childId) &&
+                         isValidChildDevice(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Parent updates lock/limits/profile/web filter
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'avatarColor', 'deviceLocked', 'lockMessage',
+                             'dailyLimitMinutes', 'bonusMinutesToday', 'safeSearchEnabled',
+                             'blockedCategories', 'blockedDomains', 'allowedDomains',
+                             'flaggedKeywords', 'updatedAt'
+                           ]) ||
+                           // Action: Child device reports telemetry, usage, and GPS location
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'deviceModel', 'usedMinutesToday', 'batteryLevel', 'charging',
+                             'lastLatitude', 'lastLongitude', 'lastLocationLabel',
+                             'lastAccuracyMeters', 'lastSeenAt', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(childId);
+
+        // Per-App Rules
+        match /appRules/{ruleId} {
+          allow get: if isOwner(userId) && isValidId(childId) && isValidId(ruleId);
+          allow list: if isOwner(userId) && isValidId(childId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(ruleId) &&
+                           incoming().keys().hasAll([
+                             'appName', 'packageName', 'category', 'blocked',
+                             'dailyLimitMinutes', 'usedMinutesToday', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'appName', 'packageName', 'category', 'blocked',
+                             'dailyLimitMinutes', 'usedMinutesToday', 'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidAppRule(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(ruleId) &&
+                           isValidAppRule(incoming()) &&
+                           incoming().createdAt == existing().createdAt &&
+                           (
+                             // Action: Parent adjusts block/limit/category
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'appName', 'category', 'blocked', 'dailyLimitMinutes', 'updatedAt'
+                             ]) ||
+                             // Action: Child device reports app usage minutes
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'usedMinutesToday', 'updatedAt'
+                             ])
+                           );
+
+          allow delete: if isOwner(userId) && isValidId(childId) && isValidId(ruleId);
+        }
+
+        // Downtime Schedules
+        match /schedules/{scheduleId} {
+          allow get: if isOwner(userId) && isValidId(childId) && isValidId(scheduleId);
+          allow list: if isOwner(userId) && isValidId(childId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(scheduleId) &&
+                           incoming().keys().hasAll([
+                             'title', 'startHour', 'startMinute', 'endHour', 'endMinute',
+                             'daysMask', 'enabled', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'title', 'startHour', 'startMinute', 'endHour', 'endMinute',
+                             'daysMask', 'enabled', 'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidDowntimeSchedule(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(scheduleId) &&
+                           isValidDowntimeSchedule(incoming()) &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'startHour', 'startMinute', 'endHour', 'endMinute',
+                             'daysMask', 'enabled', 'updatedAt'
+                           ]);
+
+          allow delete: if isOwner(userId) && isValidId(childId) && isValidId(scheduleId);
+        }
+
+        // Geofence Safe Zones
+        match /geofences/{zoneId} {
+          allow get: if isOwner(userId) && isValidId(childId) && isValidId(zoneId);
+          allow list: if isOwner(userId) && isValidId(childId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(zoneId) &&
+                           incoming().keys().hasAll([
+                             'name', 'latitude', 'longitude', 'radiusMeters',
+                             'enabled', 'alertOnEnter', 'alertOnExit', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'name', 'latitude', 'longitude', 'radiusMeters',
+                             'enabled', 'alertOnEnter', 'alertOnExit', 'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidGeofenceZone(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(zoneId) &&
+                           isValidGeofenceZone(incoming()) &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'latitude', 'longitude', 'radiusMeters',
+                             'enabled', 'alertOnEnter', 'alertOnExit', 'updatedAt'
+                           ]);
+
+          allow delete: if isOwner(userId) && isValidId(childId) && isValidId(zoneId);
+        }
+
+        // Location Check-in History (append-only, immutable logs)
+        match /locationLogs/{logId} {
+          allow get: if isOwner(userId) && isValidId(childId) && isValidId(logId);
+          allow list: if isOwner(userId) && isValidId(childId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(logId) &&
+                           incoming().keys().hasAll([
+                             'latitude', 'longitude', 'accuracyMeters', 'label', 'zoneStatus', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'latitude', 'longitude', 'accuracyMeters', 'label', 'zoneStatus', 'createdAt'
+                           ]) &&
+                           isValidLocationLog(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(childId) && isValidId(logId);
+        }
+
+        // Transparent Live Camera & Audio Check-In Sessions
+        match /liveSessions/{sessionId} {
+          allow get: if isOwner(userId) && isValidId(childId) && isValidId(sessionId);
+          allow list: if isOwner(userId) && isValidId(childId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(sessionId) &&
+                           incoming().keys().hasAll([
+                             'active', 'videoEnabled', 'audioEnabled', 'cameraFacing',
+                             'flashlightOn', 'childStreaming', 'streamStatus',
+                             'frameBase64', 'frameSeq', 'audioBase64', 'audioSeq',
+                             'audioLevel', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'active', 'videoEnabled', 'audioEnabled', 'cameraFacing',
+                             'flashlightOn', 'childStreaming', 'streamStatus',
+                             'frameBase64', 'frameSeq', 'audioBase64', 'audioSeq',
+                             'audioLevel', 'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidLiveMonitorSession(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(childId) &&
+                           isValidId(sessionId) &&
+                           isValidLiveMonitorSession(incoming()) &&
+                           incoming().createdAt == existing().createdAt &&
+                           (
+                             // Action: Parent updates camera/audio/lens/flashlight controls
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'active', 'videoEnabled', 'audioEnabled', 'cameraFacing',
+                               'flashlightOn', 'streamStatus', 'updatedAt'
+                             ]) ||
+                             // Action: Child streams live compressed video/audio chunks
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'childStreaming', 'streamStatus', 'frameBase64', 'frameSeq',
+                               'audioBase64', 'audioSeq', 'audioLevel', 'updatedAt'
+                             ]) ||
+                             // Action: Child stops live check-in session
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'active', 'childStreaming', 'flashlightOn', 'streamStatus', 'updatedAt'
+                             ])
+                           );
+
+          allow delete: if isOwner(userId) && isValidId(childId) && isValidId(sessionId);
+        }
+      }
+
+      // Safety Alerts & Extra-Time Requests
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'childId', 'childName', 'alertType', 'severity',
+                           'title', 'detail', 'resolved', 'requestMinutes',
+                           'requestStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'childId', 'childName', 'alertType', 'severity',
+                           'title', 'detail', 'resolved', 'requestMinutes',
+                           'requestStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSafetyAlert(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/children/$(incoming().childId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidSafetyAlert(incoming()) &&
+                         incoming().childId == existing().childId &&
+                         incoming().alertType == existing().alertType &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Resolve or acknowledge alert
+                           (
+                             incoming().requestStatus == existing().requestStatus &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['resolved', 'updatedAt'])
+                           ) ||
+                           // Action: Approve or deny a PENDING time request (terminal state lock)
+                           (
+                             existing().requestStatus == 'PENDING' &&
+                             incoming().requestStatus in ['APPROVED', 'DENIED'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['requestStatus', 'resolved', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

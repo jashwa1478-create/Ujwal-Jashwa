@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Kindred Guard</string>
+    <string name="tagline">Complete family safety, screen time, location, and web care — 100% free.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="choose_device_role">Set up this device</string>
+    <string name="parent_hub_title">Parent Hub</string>
+    <string name="parent_hub_desc">Manage screen time, app limits, schedules, safe zones, web filters, and live alerts.</string>
+    <string name="child_mode_title">Child Companion</string>
+    <string name="child_mode_desc">Link this device to your family hub for healthy limits, safe browsing, GPS check-ins, and SOS.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_limits">Limits</string>
+    <string name="nav_safety">Safety</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="action_add_child">Add Child</string>
+    <string name="action_pause_device">Pause Device</string>
+    <string name="action_resume_device">Resume Device</string>
+    <string name="action_grant_bonus">+15m Bonus</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_switch_mode">Switch Device Mode</string>
+    <string name="action_sync_now">Sync Device Now</string>
+    <string name="action_im_safe">I\'m Safe Check-In</string>
+    <string name="action_sos">Send SOS Alert</string>
+    <string name="action_request_time">Request +15m</string>
+    <string name="content_desc_hero">Family digital safety illustration</string>
+    <string name="content_desc_pairing">Parent and child device pairing illustration</string>
+    <string name="content_desc_shield">Kindred Guard shield icon</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

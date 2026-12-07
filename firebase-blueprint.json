@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "Parent account profile and child-mode PIN settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "displayName": { "type": "string", "description": "Parent display name" },
+        "parentPin": { "type": "string", "description": "4 to 6 digit PIN to exit Child Companion mode" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "parentPin", "createdAt", "updatedAt"]
+    },
+    "ChildDevice": {
+      "title": "ChildDevice",
+      "description": "Managed child profile, device telemetry, screen-time limits, and web filtering policy.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Child display name" },
+        "avatarColor": { "type": "string", "description": "Semantic avatar color key" },
+        "deviceModel": { "type": "string", "description": "Android device model name" },
+        "pairingCode": { "type": "string", "description": "6-character alphanumeric pairing code" },
+        "deviceLocked": { "type": "boolean", "description": "Instant device pause state" },
+        "lockMessage": { "type": "string", "description": "Message shown on paused screen" },
+        "dailyLimitMinutes": { "type": "integer", "description": "Daily screen time budget in minutes" },
+        "usedMinutesToday": { "type": "integer", "description": "Tracked screen time minutes today" },
+        "bonusMinutesToday": { "type": "integer", "description": "Extra minutes granted by parent today" },
+        "batteryLevel": { "type": "integer", "description": "Last reported battery percentage (0-100)" },
+        "charging": { "type": "boolean", "description": "Whether the child device is plugged in" },
+        "safeSearchEnabled": { "type": "boolean", "description": "Enforce SafeSearch in Child Safe Browser" },
+        "blockedCategories": { "type": "array", "description": "Blocked web category IDs" },
+        "blockedDomains": { "type": "array", "description": "Custom blocked web domains" },
+        "allowedDomains": { "type": "array", "description": "Custom always-allowed domains" },
+        "flaggedKeywords": { "type": "array", "description": "Keywords that trigger parent content alerts" },
+        "lastLatitude": { "type": "number", "description": "Optional last reported GPS latitude" },
+        "lastLongitude": { "type": "number", "description": "Optional last reported GPS longitude" },
+        "lastLocationLabel": { "type": "string", "description": "Optional human-readable location label" },
+        "lastAccuracyMeters": { "type": "number", "description": "Optional GPS accuracy in meters" },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Optional server timestamp of last heartbeat" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "name",
+        "avatarColor",
+        "deviceModel",
+        "pairingCode",
+        "deviceLocked",
+        "lockMessage",
+        "dailyLimitMinutes",
+        "usedMinutesToday",
+        "bonusMinutesToday",
+        "batteryLevel",
+        "charging",
+        "safeSearchEnabled",
+        "blockedCategories",
+        "blockedDomains",
+        "allowedDomains",
+        "flaggedKeywords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppRule": {
+      "title": "AppRule",
+      "description": "Per-app block switch, daily time limit, and tracked usage on a child device.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "description": "Application display label" },
+        "packageName": { "type": "string", "description": "Android package name" },
+        "category": { "type": "string", "enum": ["SOCIAL", "GAMES", "VIDEO", "EDUCATION", "COMMUNICATION", "BROWSER", "OTHER"] },
+        "blocked": { "type": "boolean", "description": "Whether the app is blocked" },
+        "dailyLimitMinutes": { "type": "integer", "description": "Per-app daily limit in minutes (0 = no cap)" },
+        "usedMinutesToday": { "type": "integer", "description": "Minutes used today" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["appName", "packageName", "category", "blocked", "dailyLimitMinutes", "usedMinutesToday", "createdAt", "updatedAt"]
+    },
+    "DowntimeSchedule": {
+      "title": "DowntimeSchedule",
+      "description": "Scheduled bedtime, homework, or focus quiet hours for a child device.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Schedule name" },
+        "startHour": { "type": "integer", "description": "Start hour (0-23)" },
+        "startMinute": { "type": "integer", "description": "Start minute (0-59)" },
+        "endHour": { "type": "integer", "description": "End hour (0-23)" },
+        "endMinute": { "type": "integer", "description": "End minute (0-59)" },
+        "daysMask": { "type": "array", "description": "Active ISO day numbers 1..7" },
+        "enabled": { "type": "boolean", "description": "Whether schedule is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "startHour", "startMinute", "endHour", "endMinute", "daysMask", "enabled", "createdAt", "updatedAt"]
+    },
+    "GeofenceZone": {
+      "title": "GeofenceZone",
+      "description": "Named geographic safety zone with radius and enter/exit alerting.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Safe zone name" },
+        "latitude": { "type": "number", "description": "Center latitude" },
+        "longitude": { "type": "number", "description": "Center longitude" },
+        "radiusMeters": { "type": "integer", "description": "Zone radius in meters (50-5000)" },
+        "enabled": { "type": "boolean", "description": "Whether alerts are enabled for this zone" },
+        "alertOnEnter": { "type": "boolean", "description": "Alert parent on zone entry" },
+        "alertOnExit": { "type": "boolean", "description": "Alert parent on zone exit" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "latitude", "longitude", "radiusMeters", "enabled", "alertOnEnter", "alertOnExit", "createdAt", "updatedAt"]
+    },
+    "LocationLog": {
+      "title": "LocationLog",
+      "description": "Timestamped GPS check-in record for a child device.",
+      "type": "object",
+      "properties": {
+        "latitude": { "type": "number", "description": "Recorded latitude" },
+        "longitude": { "type": "number", "description": "Recorded longitude" },
+        "accuracyMeters": { "type": "number", "description": "GPS accuracy in meters" },
+        "label": { "type": "string", "description": "Optional place or status label" },
+        "zoneStatus": { "type": "string", "enum": ["INSIDE_SAFE_ZONE", "OUTSIDE_SAFE_ZONE", "CHECK_IN", "SOS"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["latitude", "longitude", "accuracyMeters", "label", "zoneStatus", "createdAt"]
+    },
+    "SafetyAlert": {
+      "title": "SafetyAlert",
+      "description": "Real-time family safety event, SOS alert, web block log, or extra-time request.",
+      "type": "object",
+      "properties": {
+        "childId": { "type": "string", "description": "Associated child document ID" },
+        "childName": { "type": "string", "description": "Child display name" },
+        "alertType": { "type": "string", "enum": ["SOS", "GEOFENCE", "SCREEN_TIME", "WEB_BLOCK", "APP_BLOCK", "TIME_REQUEST", "CHECK_IN"] },
+        "severity": { "type": "string", "enum": ["HIGH", "MEDIUM", "INFO"] },
+        "title": { "type": "string", "description": "Short alert headline" },
+        "detail": { "type": "string", "description": "Detailed alert message" },
+        "resolved": { "type": "boolean", "description": "Whether alert has been acknowledged/resolved" },
+        "requestMinutes": { "type": "integer", "description": "Requested bonus minutes if alertType is TIME_REQUEST" },
+        "requestStatus": { "type": "string", "enum": ["NONE", "PENDING", "APPROVED", "DENIED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["childId", "childName", "alertType", "severity", "title", "detail", "resolved", "requestMinutes", "requestStatus", "createdAt", "updatedAt"]
+    },
+    "LiveMonitorSession": {
+      "title": "LiveMonitorSession",
+      "description": "Transparent real-time camera, audio, front/back lens, and flashlight check-in session.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean", "description": "Whether a live family check-in session is requested" },
+        "videoEnabled": { "type": "boolean", "description": "Whether live camera frames are enabled" },
+        "audioEnabled": { "type": "boolean", "description": "Whether live ambient audio is enabled" },
+        "cameraFacing": { "type": "string", "enum": ["BACK", "FRONT"] },
+        "flashlightOn": { "type": "boolean", "description": "Torch state for back camera" },
+        "childStreaming": { "type": "boolean", "description": "Whether child device is actively streaming" },
+        "streamStatus": { "type": "string", "enum": ["IDLE", "CONNECTING", "LIVE", "PERMISSION_REQUIRED", "STOPPED_BY_CHILD"] },
+        "frameBase64": { "type": "string", "description": "Latest compressed JPEG frame in Base64" },
+        "frameSeq": { "type": "integer", "description": "Monotonic video frame counter" },
+        "audioBase64": { "type": "string", "description": "Latest G.711 mu-law compressed audio chunk in Base64" },
+        "audioSeq": { "type": "integer", "description": "Monotonic audio chunk counter" },
+        "audioLevel": { "type": "number", "description": "Normalized live ambient sound level (0.0 to 1.0)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["active", "videoEnabled", "audioEnabled", "cameraFacing", "flashlightOn", "childStreaming", "streamStatus", "frameBase64", "frameSeq", "audioBase64", "audioSeq", "audioLevel", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FamilyProfile" },
+      "description": "Authenticated family account root document"
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildDevice" },
+      "description": "Managed child devices belonging to this family account"
+    },
+    "/users/{userId}/children/{childId}/appRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AppRule" },
+      "description": "Per-app block and usage limit rules for a child device"
+    },
+    "/users/{userId}/children/{childId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/DowntimeSchedule" },
+      "description": "Downtime and quiet-hour schedules for a child device"
+    },
+    "/users/{userId}/children/{childId}/geofences/{zoneId}": {
+      "schema": { "$ref": "#/entities/GeofenceZone" },
+      "description": "Geofence safe zones configured for a child device"
+    },
+    "/users/{userId}/children/{childId}/locationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/LocationLog" },
+      "description": "Historical GPS check-ins for a child device"
+    },
+    "/users/{userId}/children/{childId}/liveSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LiveMonitorSession" },
+      "description": "Transparent live camera, audio, and flashlight check-in session for a child device"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SafetyAlert" },
+      "description": "Real-time safety alerts, blocked web attempts, and extra-time requests"
+    }
+  }
+}
